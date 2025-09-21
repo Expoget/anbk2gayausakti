@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ujian Pilihan Ganda - Cerita Inspiratif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .fade-in { animation: fadeIn 0.6s ease-out; }
+        .pulse-animation { animation: pulse 2s infinite; }
+        .spin { animation: spin 1s linear infinite; }
+        
+        .question-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .option-button {
+            transition: all 0.2s ease;
+        }
+        
+        .option-button:hover {
+            transform: translateX(8px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .selected {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            transform: translateX(8px);
+        }
+        
+        .correct {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+        
+        .incorrect {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center z-50">
+        <div class="text-center text-white">
+            <div class="spin w-16 h-16 border-4 border-white border-t-transparent rounded-full mx-auto mb-4"></div>
+            <h2 class="text-2xl font-bold mb-2">Memuat Ujian...</h2>
+            <p class="text-blue-200">Siapkan diri Anda untuk ujian pilihan ganda!</p>
+        </div>
+    </div>
+
+    <!-- Overlay Mulai Ujian -->
+    <div id="startOverlay" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 backdrop-blur-sm z-[100]">
+        <div class="bg-white rounded-2xl shadow-2xl p-12 text-center">
+            <h2 class="text-3xl font-bold text-blue-700 mb-6">Selamat Datang di Ujian ANBK 2025</h2>
+            <p class="text-gray-600 mb-8">Klik tombol di bawah untuk memulai ujian. Pastikan Anda sudah siap!</p>
+            <button id="startBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-xl font-bold text-xl shadow-lg transition-all duration-200 pulse-animation">Mulai Ujian</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="mainContent" class="hidden">
+        <!-- Header -->
+        <header class="bg-white shadow-lg border-b-4 border-blue-500">
+            <div class="container mx-auto px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-800">📚 Ujian Pilihan Ganda</h1>
+                        <p class="text-gray-600 mt-1">Cerita Inspiratif & Pembelajaran</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-bold text-blue-600" id="timer">⏰ 15:00</div>
+                        <div class="text-sm text-gray-500">Waktu Tersisa</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Progress Bar -->
+        <div class="bg-white shadow-sm">
+            <div class="container mx-auto px-6 py-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium text-gray-700">Progress Ujian</span>
+                    <span class="text-sm text-gray-500" id="progressText">0/5 Soal</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-indigo-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div class="container mx-auto px-6 py-8">
+            <div id="quizContainer" class="max-w-4xl mx-auto">
+                <!-- Questions will be inserted here -->
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="max-w-4xl mx-auto mt-8 flex justify-between">
+                <button id="prevBtn" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    ← Sebelumnya
+                </button>
+                <button id="nextBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-200">
+                    Selanjutnya →
+                </button>
+                <button id="submitBtn" class="hidden bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-semibold pulse-animation">
+                    🎯 Selesai Ujian
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div id="resultsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-2xl mx-4 shadow-2xl">
+            <div class="text-center">
+                <div class="text-6xl mb-4" id="resultEmoji">🎉</div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Hasil Ujian Anda</h2>
+                
+                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl p-6 mb-6">
+                    <div class="text-4xl font-bold mb-2" id="finalScore">0/5</div>
+                    <div class="text-xl" id="scorePercentage">0%</div>
+                    <div class="text-blue-200 mt-2" id="scoreMessage">Pesan hasil</div>
+                </div>
+
+                <div id="detailedResults" class="text-left space-y-3 mb-6">
+                    <!-- Detailed results will be inserted here -->
+                </div>
+
+                <button id="restartBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200">
+                    🔄 Ulangi Ujian
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // Literasi asli dari user
+            {
+                id: 1,
+                subject: "Literasi",
+                story: "Tono membaca pengumuman lomba kebersihan kelas di mading sekolah. Ia kemudian mengajak teman-temannya membersihkan kelas sepulang sekolah.",
+                question: "Apa sikap Tono yang dapat kita teladani?",
+                options: [
+                    "Tidak mau ikut lomba",
+                    "Peduli dan bertanggung jawab",
+                    "Suka pamer",
+                    "Menyuruh orang lain bekerja"
+                ],
+                correct: 1
+            },
+            {
+                id: 2,
+                subject: "Literasi",
+                story: "Dina melihat temannya membuang sampah sembarangan di taman sekolah. Apa sebaiknya yang dilakukan Dina?",
+                question: "Apa sebaiknya yang dilakukan Dina?",
+                options: [
+                    "Membiarkannya",
+                    "Ikut membuang sampah sembarangan",
+                    "Menegur dengan sopan",
+                    "Melaporkan langsung ke kepala sekolah"
+                ],
+                correct: 2
+            },
+            {
+                id: 3,
+                subject: "Literasi",
+                story: "Pada musim hujan, banyak selokan tersumbat oleh sampah. Hal ini menyebabkan banjir di beberapa wilayah.",
+                question: "Apa kesimpulan dari peristiwa tersebut?",
+                options: [
+                    "Musim hujan harus dilarang",
+                    "Orang-orang perlu membuang sampah di sungai",
+                    "Menjaga kebersihan lingkungan itu penting",
+                    "Selokan tidak perlu dibersihkan"
+                ],
+                correct: 2
+            },
+            {
+                id: 4,
+                subject: "Literasi",
+                story: "Lani membawa bekal makanan dari rumah setiap hari. Ia juga tidak membeli jajanan sembarangan.",
+                question: "Apa manfaat dari kebiasaan Lani?",
+                options: [
+                    "Bisa jajan sebanyak-banyaknya",
+                    "Hemat dan lebih sehat",
+                    "Tidak perlu makan",
+                    "Tidak berteman dengan penjual"
+                ],
+                correct: 1
+            },
+            {
+                id: 5,
+                subject: "Literasi",
+                story: "Setiap sore, Pak Rudi menyiram tanaman di halaman rumahnya. Ia juga menanam berbagai sayuran di pekarangan.",
+                question: "Apa yang bisa kita pelajari dari Pak Rudi?",
+                options: [
+                    "Tidak suka bergaul",
+                    "Malas membersihkan rumah",
+                    "Menyayangi lingkungan",
+                    "Menyukai makanan cepat saji"
+                ],
+                correct: 2
+            },
+            {
+                id: 6,
+                subject: "Literasi",
+                story: "Pada upacara bendera, semua siswa berdiri tegap dan menyanyikan lagu Indonesia Raya.",
+                question: "Apa makna dari sikap tersebut?",
+                options: [
+                    "Membuktikan kekuatan suara",
+                    "Menunjukkan nasionalisme dan cinta tanah air",
+                    "Agar cepat selesai",
+                    "Menghindari hukuman"
+                ],
+                correct: 1
+            },
+            {
+                id: 7,
+                subject: "Literasi",
+                story: "Rita menemukan dompet di halaman sekolah. Ia segera menyerahkannya ke guru piket.",
+                question: "Apa nilai karakter yang ditunjukkan oleh Rita?",
+                options: [
+                    "Egois",
+                    "Jujur",
+                    "Malas",
+                    "Pemarah"
+                ],
+                correct: 1
+            },
+            {
+                id: 8,
+                subject: "Literasi",
+                story: "Feri selalu datang terlambat ke sekolah dan sering tidak mengerjakan tugas.",
+                question: "Apa akibat dari kebiasaan Feri?",
+                options: [
+                    "Nilainya meningkat",
+                    "Menjadi juara kelas",
+                    "Mendapat teguran dan nilai buruk",
+                    "Semua guru senang"
+                ],
+                correct: 2
+            },
+            {
+                id: 9,
+                subject: "Literasi",
+                story: "Mita sangat menyukai membaca buku cerita rakyat. Ia sering menceritakan kembali isi cerita itu kepada teman-temannya.",
+                question: "Apa manfaat dari kegiatan Mita?",
+                options: [
+                    "Menghabiskan waktu percuma",
+                    "Meningkatkan kemampuan bercerita dan membaca",
+                    "Menghindari pelajaran lain",
+                    "Menghafal cerita untuk ujian"
+                ],
+                correct: 1
+            },
+            {
+                id: 10,
+                subject: "Literasi",
+                story: "Suhu udara di kota A lebih panas dibandingkan kota B karena banyak pohon di kota B ditebang.",
+                question: "Apa yang sebaiknya dilakukan agar suhu udara tetap sejuk?",
+                options: [
+                    "Membakar pohon",
+                    "Menanam dan merawat pohon",
+                    "Menutup jendela",
+                    "Menggunakan kipas angin saja"
+                ],
+                correct: 1
+            },
+            {
+                id: 11,
+                subject: "Literasi",
+                story: "Bu Sari selalu membawa tas belanja dari rumah saat ke pasar agar tidak menambah sampah plastik.",
+                question: "Tindakan Bu Sari menunjukkan …",
+                options: [
+                    "Suka bergaya",
+                    "Peduli lingkungan",
+                    "Hemat uang",
+                    "Tidak suka tas plastik"
+                ],
+                correct: 1
+            },
+            {
+                id: 12,
+                subject: "Literasi",
+                story: "Saat bermain di halaman sekolah, Edo melihat temannya terjatuh. Edo segera menolong dan membawanya ke UKS.",
+                question: "Apa sikap yang ditunjukkan Edo?",
+                options: [
+                    "Acuh tak acuh",
+                    "Suka ikut campur",
+                    "Peduli dan tanggap",
+                    "Menunda bantuan"
+                ],
+                correct: 2
+            },
+            {
+                id: 13,
+                subject: "Literasi",
+                story: "Ayah membaca koran setiap pagi untuk mengetahui informasi terbaru.",
+                question: "Apa manfaat membaca koran seperti ayah?",
+                options: [
+                    "Menjadi orang kaya",
+                    "Tidak bosan",
+                    "Menambah pengetahuan dan wawasan",
+                    "Agar terlihat pintar"
+                ],
+                correct: 2
+            },
+            {
+                id: 14,
+                subject: "Literasi",
+                story: "Romi melihat kabut tebal di pagi hari saat berangkat sekolah. Apa yang sebaiknya ia lakukan?",
+                question: "Apa yang sebaiknya ia lakukan?",
+                options: [
+                    "Menyalahkan cuaca",
+                    "Tidak jadi berangkat sekolah",
+                    "Menggunakan jaket dan berjalan hati-hati",
+                    "Lari kencang agar cepat sampai"
+                ],
+                correct: 2
+            },
+            {
+                id: 15,
+                subject: "Literasi",
+                story: "Budi menggunakan air secukupnya saat mandi dan mematikan keran saat sudah selesai.",
+                question: "Apa manfaat dari kebiasaan Budi?",
+                options: [
+                    "Hemat air dan menjaga lingkungan",
+                    "Tidak perlu mandi",
+                    "Menghindari tugas rumah",
+                    "Air jadi kotor"
+                ],
+                correct: 0
+            },
+            {
+                id: 16,
+                subject: "Literasi",
+                story: "Di sebuah desa, warga bergotong-royong membuat jembatan bambu. Jembatan itu mempermudah anak-anak pergi ke sekolah.",
+                question: "Apa nilai yang tercermin dalam cerita tersebut?",
+                options: [
+                    "Individualisme",
+                    "Kerja sama dan kepedulian",
+                    "Kemewahan",
+                    "Kebebasan pribadi"
+                ],
+                correct: 1
+            },
+            {
+                id: 17,
+                subject: "Literasi",
+                story: "Buku cerita ‘Timun Mas’ berasal dari …",
+                question: "Buku cerita ‘Timun Mas’ berasal dari …",
+                options: [
+                    "Jepang",
+                    "Kalimantan",
+                    "Jawa",
+                    "Sulawesi"
+                ],
+                correct: 2
+            },
+            {
+                id: 18,
+                subject: "Literasi",
+                story: "Ibu Guru memberikan tugas membuat poster tentang hemat energi. Lani membuat gambar mematikan lampu saat siang hari.",
+                question: "Apa isi pesan dari poster Lani?",
+                options: [
+                    "Gunakan lampu lebih lama",
+                    "Matikan lampu jika tidak diperlukan",
+                    "Nyalakan semua lampu",
+                    "Tidak usah punya lampu"
+                ],
+                correct: 1
+            },
+            {
+                id: 19,
+                subject: "Literasi",
+                story: "Pak Anto memilih naik sepeda ke kantor walau jaraknya cukup jauh. Ia ingin mengurangi polusi udara.",
+                question: "Sikap Pak Anto menunjukkan …",
+                options: [
+                    "Pelit uang",
+                    "Tidak mampu membeli motor",
+                    "Peduli lingkungan",
+                    "Ingin cepat sampai"
+                ],
+                correct: 2
+            },
+            {
+                id: 20,
+                subject: "Literasi",
+                story: "Setiap akhir pekan, Ana membantu ibu menyapu halaman rumah dan menyiram tanaman.",
+                question: "Apa manfaat dari kegiatan tersebut?",
+                options: [
+                    "Membuat cepat lelah",
+                    "Menghindari main",
+                    "Meningkatkan tanggung jawab",
+                    "Tidak ada manfaatnya"
+                ],
+                correct: 2
+            },
+            {
+                id: 21,
+                subject: "Literasi",
+                story: "Ketika listrik padam, Dedi memilih membaca buku menggunakan senter daripada bermain HP.",
+                question: "Apa alasan Dedi layak ditiru?",
+                options: [
+                    "Ia menghindari tugas",
+                    "Ia tetap menggunakan waktu secara positif",
+                    "Ia takut dengan listrik",
+                    "Ia tidak suka teknologi"
+                ],
+                correct: 1
+            },
+            {
+                id: 22,
+                subject: "Literasi",
+                story: "Masyarakat desa X memiliki kebiasaan menanam pohon setiap hari Sabtu.",
+                question: "Apa yang mungkin terjadi jika kebiasaan ini terus dilanjutkan?",
+                options: [
+                    "Desa menjadi gersang",
+                    "Tanah longsor mudah terjadi",
+                    "Desa menjadi hijau dan sejuk",
+                    "Banyak pohon tumbang"
+                ],
+                correct: 2
+            },
+            {
+                id: 23,
+                subject: "Literasi",
+                story: "Bayu membawa bekal dari rumah dan tidak membeli jajanan di luar.",
+                question: "Apa dampak dari kebiasaan Bayu?",
+                options: [
+                    "Boros uang",
+                    "Makanan tidak enak",
+                    "Lebih sehat dan hemat",
+                    "Tidak bisa jajan"
+                ],
+                correct: 2
+            },
+            {
+                id: 24,
+                subject: "Literasi",
+                story: "Udin selalu mematuhi aturan lalu lintas saat naik sepeda ke sekolah.",
+                question: "Apa manfaat dari sikap Udin?",
+                options: [
+                    "Cepat sampai",
+                    "Terhindar dari bahaya",
+                    "Tidak capek",
+                    "Bisa balapan"
+                ],
+                correct: 1
+            },
+            {
+                id: 25,
+                subject: "Literasi",
+                story: "Setiap hari, Salma mencatat pengeluaran uang sakunya agar tidak boros.",
+                question: "Kebiasaan Salma menunjukkan …",
+                options: [
+                    "Pelit",
+                    "Suka menulis",
+                    "Hidup hemat dan terencana",
+                    "Tidak suka jajan"
+                ],
+                correct: 2
+            },
+            {
+                id: 26,
+                subject: "Literasi",
+                story: "Setiap pagi, Sita memberi makan kucing liar di depan rumah.",
+                question: "Apa nilai karakter dari perbuatan Sita?",
+                options: [
+                    "Keberanian",
+                    "Kebaikan hati dan kasih sayang terhadap hewan",
+                    "Kemalasan",
+                    "Kebosanan"
+                ],
+                correct: 1
+            },
+            {
+                id: 27,
+                subject: "Literasi",
+                story: "Rina melihat kebakaran kecil di dapur dan segera memanggil orang tua.",
+                question: "Apa sikap Rina yang patut dicontoh?",
+                options: [
+                    "Penakut",
+                    "Ceroboh",
+                    "Tanggap terhadap bahaya",
+                    "Suka berteriak"
+                ],
+                correct: 2
+            },
+            {
+                id: 28,
+                subject: "Literasi",
+                story: "Dalam cerita rakyat, tokoh yang jahat biasanya mendapat …",
+                question: "Dalam cerita rakyat, tokoh yang jahat biasanya mendapat …",
+                options: [
+                    "Hadiah",
+                    "Penghargaan",
+                    "Hukuman atau akibat buruk",
+                    "Pujian"
+                ],
+                correct: 2
+            },
+            {
+                id: 29,
+                subject: "Literasi",
+                story: "Dalam dongeng ‘Si Kancil’, tokoh kancil digambarkan sebagai hewan yang …",
+                question: "Dalam dongeng ‘Si Kancil’, tokoh kancil digambarkan sebagai hewan yang …",
+                options: [
+                    "Lemah",
+                    "Pemarah",
+                    "Licik",
+                    "Cerdik"
+                ],
+                correct: 3
+            },
+            {
+                id: 30,
+                subject: "Literasi",
+                story: "Ketika mengikuti lomba menggambar, Intan kalah dan tidak mendapatkan juara. Namun, dia tetap tersenyum dan memberi selamat pada pemenang.",
+                question: "Apa sikap yang ditunjukkan Intan?",
+                options: [
+                    "Egois",
+                    "Sombong",
+                    "Sportif dan menghargai orang lain",
+                    "Marah dan cemburu"
+                ],
+                correct: 2
+            },
+            // Numerasi asli dari user
+            {
+                id: 31,
+                subject: "Numerasi",
+                story: "A. Bilangan Cacah sampai 100.000 dan 1.000.000",
+                question: "Angka 70.925 jika dibaca adalah …",
+                options: [
+                    "Tujuh puluh sembilan ribu dua ratus lima",
+                    "Tujuh puluh sembilan ribu dua puluh lima",
+                    "Tujuh puluh ribu sembilan ratus dua puluh lima",
+                    "Tujuh puluh ribu dua ratus lima"
+                ],
+                correct: 2
+            },
+            {
+                id: 32,
+                subject: "Numerasi",
+                story: "A. Bilangan Cacah sampai 100.000 dan 1.000.000",
+                question: "Bilangan setelah 999.999 adalah …",
+                options: [
+                    "1.000.000",
+                    "999.000",
+                    "1.000",
+                    "10.000"
+                ],
+                correct: 0
+            },
+            {
+                id: 33,
+                subject: "Numerasi",
+                story: "A. Bilangan Cacah sampai 100.000 dan 1.000.000",
+                question: "Nilai tempat angka 6 pada bilangan 468.726 adalah …",
+                options: [
+                    "Satuan",
+                    "Ratusan",
+                    "Ribu",
+                    "Ratus ribuan"
+                ],
+                correct: 1
+            },
+            {
+                id: 34,
+                subject: "Numerasi",
+                story: "A. Bilangan Cacah sampai 100.000 dan 1.000.000",
+                question: "Bilangan terbesar dari pilihan berikut adalah …",
+                options: [
+                    "543.210",
+                    "534.210",
+                    "453.210",
+                    "345.210"
+                ],
+                correct: 0
+            },
+            {
+                id: 35,
+                subject: "Numerasi",
+                story: "A. Bilangan Cacah sampai 100.000 dan 1.000.000",
+                question: "Hasil dari 756 + 8.294 adalah …",
+                options: [
+                    "8.950",
+                    "9.050",
+                    "9.940",
+                    "9.120"
+                ],
+                correct: 2
+            },
+            {
+                id: 36,
+                subject: "Numerasi",
+                story: "B. KPK dan FPB",
+                question: "KPK dari 6 dan 8 adalah …",
+                options: [
+                    "12",
+                    "18",
+                    "24",
+                    "48"
+                ],
+                correct: 2
+            },
+            {
+                id: 37,
+                subject: "Numerasi",
+                story: "B. KPK dan FPB",
+                question: "FPB dari 18 dan 24 adalah …",
+                options: [
+                    "2",
+                    "3",
+                    "6",
+                    "12"
+                ],
+                correct: 2
+            },
+            {
+                id: 38,
+                subject: "Numerasi",
+                story: "B. KPK dan FPB",
+                question: "KPK digunakan untuk mencari …",
+                options: [
+                    "Waktu bersamaan terlama",
+                    "Hasil pengurangan",
+                    "Waktu bersamaan tercepat",
+                    "Nilai terbesar bersama"
+                ],
+                correct: 2
+            },
+            {
+                id: 39,
+                subject: "Numerasi",
+                story: "B. KPK dan FPB",
+                question: "FPB dari 20, 30, dan 50 adalah …",
+                options: [
+                    "2",
+                    "5",
+                    "10",
+                    "15"
+                ],
+                correct: 1
+            },
+            {
+                id: 40,
+                subject: "Numerasi",
+                story: "B. KPK dan FPB",
+                question: "KPK dari 4, 6, dan 8 adalah …",
+                options: [
+                    "12",
+                    "24",
+                    "48",
+                    "36"
+                ],
+                correct: 1
+            },
+            {
+                id: 41,
+                subject: "Numerasi",
+                story: "C. Bilangan Pecahan",
+                question: "½ + ¼ = …",
+                options: [
+                    "¾",
+                    "⅔",
+                    "½",
+                    "1"
+                ],
+                correct: 0
+            },
+            {
+                id: 42,
+                subject: "Numerasi",
+                story: "C. Bilangan Pecahan",
+                question: "⅗ - ⅕ = …",
+                options: [
+                    "⅕",
+                    "⅖",
+                    "½",
+                    "⅗"
+                ],
+                correct: 1
+            },
+            {
+                id: 43,
+                subject: "Numerasi",
+                story: "C. Bilangan Pecahan",
+                question: "3/6 jika disederhanakan menjadi …",
+                options: [
+                    "½",
+                    "1/3",
+                    "⅔",
+                    "¾"
+                ],
+                correct: 0
+            },
+            {
+                id: 44,
+                subject: "Numerasi",
+                story: "C. Bilangan Pecahan",
+                question: "Manakah pecahan yang paling besar?",
+                options: [
+                    "¼",
+                    "½",
+                    "⅓",
+                    "⅕"
+                ],
+                correct: 1
+            },
+            {
+                id: 45,
+                subject: "Numerasi",
+                story: "C. Bilangan Pecahan",
+                question: "Hasil dari 2½ + 1¼ adalah …",
+                options: [
+                    "3¾",
+                    "3½",
+                    "4",
+                    "4¼"
+                ],
+                correct: 0
+            },
+            {
+                id: 46,
+                subject: "Numerasi",
+                story: "D. Keliling Bangun Datar",
+                question: "Keliling persegi dengan sisi 15 cm adalah …",
+                options: [
+                    "45 cm",
+                    "60 cm",
+                    "75 cm",
+                    "90 cm"
+                ],
+                correct: 1
+            },
+            {
+                id: 47,
+                subject: "Numerasi",
+                story: "D. Keliling Bangun Datar",
+                question: "Keliling segitiga dengan panjang sisi 10 cm, 12 cm, dan 14 cm adalah …",
+                options: [
+                    "36 cm",
+                    "34 cm",
+                    "32 cm",
+                    "30 cm"
+                ],
+                correct: 0
+            },
+            {
+                id: 48,
+                subject: "Numerasi",
+                story: "D. Keliling Bangun Datar",
+                question: "Keliling persegi panjang dengan panjang 20 cm dan lebar 10 cm adalah …",
+                options: [
+                    "30 cm",
+                    "40 cm",
+                    "50 cm",
+                    "60 cm"
+                ],
+                correct: 3
+            },
+            {
+                id: 49,
+                subject: "Numerasi",
+                story: "D. Keliling Bangun Datar",
+                question: "Keliling dari bangun berikut: panjang = 12 cm, lebar = 8 cm. Maka kelilingnya adalah …",
+                options: [
+                    "20 cm",
+                    "28 cm",
+                    "40 cm",
+                    "60 cm"
+                ],
+                correct: 2
+            },
+            {
+                id: 50,
+                subject: "Numerasi",
+                story: "E. Luas Daerah Bangun Datar",
+                question: "Luas persegi dengan sisi 10 cm adalah …",
+                options: [
+                    "10 cm²",
+                    "20 cm²",
+                    "100 cm²",
+                    "200 cm²"
+                ],
+                correct: 2
+            },
+            {
+                id: 51,
+                subject: "Numerasi",
+                story: "E. Luas Daerah Bangun Datar",
+                question: "Luas persegi panjang: panjang = 12 cm, lebar = 6 cm. Maka luasnya adalah …",
+                options: [
+                    "60 cm²",
+                    "72 cm²",
+                    "84 cm²",
+                    "90 cm²"
+                ],
+                correct: 1
+            },
+            {
+                id: 52,
+                subject: "Numerasi",
+                story: "E. Luas Daerah Bangun Datar",
+                question: "Luas segitiga dengan alas 8 cm dan tinggi 10 cm adalah …",
+                options: [
+                    "40 cm²",
+                    "80 cm²",
+                    "60 cm²",
+                    "48 cm²"
+                ],
+                correct: 0
+            },
+            {
+                id: 53,
+                subject: "Numerasi",
+                story: "F. Sudut",
+                question: "Sudut yang besarnya 90° disebut …",
+                options: [
+                    "Sudut lancip",
+                    "Sudut tumpul",
+                    "Sudut siku-siku",
+                    "Sudut lurus"
+                ],
+                correct: 2
+            },
+            {
+                id: 54,
+                subject: "Numerasi",
+                story: "F. Sudut",
+                question: "Sudut yang lebih besar dari 90° tetapi kurang dari 180° adalah …",
+                options: [
+                    "Sudut tumpul",
+                    "Sudut lancip",
+                    "Sudut siku-siku",
+                    "Sudut penuh"
+                ],
+                correct: 0
+            },
+            {
+                id: 55,
+                subject: "Numerasi",
+                story: "F. Sudut",
+                question: "Sudut 45° termasuk sudut …",
+                options: [
+                    "Siku-siku",
+                    "Tumpul",
+                    "Lancip",
+                    "Lurus"
+                ],
+                correct: 2
+            },
+            {
+                id: 56,
+                subject: "Numerasi",
+                story: "G. Membandingkan Ciri-Ciri Bangun Datar",
+                question: "Bangun datar yang memiliki 4 sisi sama panjang dan 4 sudut siku-siku adalah …",
+                options: [
+                    "Persegi panjang",
+                    "Belah ketupat",
+                    "Jajar genjang",
+                    "Persegi"
+                ],
+                correct: 3
+            },
+            {
+                id: 57,
+                subject: "Numerasi",
+                story: "G. Membandingkan Ciri-Ciri Bangun Datar",
+                question: "Bangun datar yang memiliki 2 pasang sisi sama panjang dan sudut tidak siku-siku adalah …",
+                options: [
+                    "Persegi",
+                    "Trapesium",
+                    "Jajar genjang",
+                    "Lingkaran"
+                ],
+                correct: 2
+            },
+            {
+                id: 58,
+                subject: "Numerasi",
+                story: "H. Data",
+                question: "Dalam sebuah kelas terdapat 10 anak suka sepak bola, 8 anak suka bulu tangkis, dan 7 anak suka basket. Berapa jumlah seluruh anak?",
+                options: [
+                    "25",
+                    "27",
+                    "28",
+                    "30"
+                ],
+                correct: 1
+            },
+            {
+                id: 59,
+                subject: "Numerasi",
+                story: "H. Data",
+                question: "Grafik digunakan untuk …",
+                options: [
+                    "Menulis cerita",
+                    "Menggambar peta",
+                    "Menyajikan data",
+                    "Menyusun angka"
+                ],
+                correct: 2
+            },
+            {
+                id: 60,
+                subject: "Numerasi",
+                story: "H. Data",
+                question: "Jika jumlah siswa yang suka membaca 12 anak, dan yang tidak suka 8 anak, maka selisihnya adalah …",
+                options: [
+                    "4",
+                    "5",
+                    "6",
+                    "7"
+                ],
+                correct: 2
+            },
+            // 40 soal survey lingkungan belajar baru tanpa kunci jawaban
+            {
+                id: 61,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Saya merasa senang belajar di sekolah.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 62,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Guru saya memberikan penjelasan yang mudah dipahami.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 63,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Saya dapat bertanya kepada guru jika tidak mengerti pelajaran.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 64,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Saya merasa nyaman belajar di kelas saya.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 65,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Saya memiliki cukup waktu untuk menyelesaikan tugas-tugas sekolah.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 66,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Di kelas saya, semua siswa mendapatkan kesempatan yang sama untuk bertanya.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 67,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Saya senang jika guru memberi tugas kelompok.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 68,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Guru saya mendorong saya untuk berani mencoba hal baru.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 69,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Saya merasa tugas-tugas sekolah sesuai dengan kemampuan saya.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 70,
+                subject: "Survey Lingkungan Belajar",
+                story: "A. Kondisi Belajar di Sekolah",
+                question: "Saya senang berdiskusi dalam kelompok belajar.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            // B. Hubungan Sosial dan Iklim Sekolah
+            {
+                id: 71,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Saya memiliki banyak teman di sekolah.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 72,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Saya merasa diterima oleh teman-teman saya.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 73,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Saya merasa aman berada di sekolah.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 74,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Guru saya memperlakukan semua siswa dengan adil.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 75,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Jika saya diganggu teman, saya bisa melapor ke guru.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 76,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Saya senang bekerja sama dengan teman.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 77,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Di sekolah saya tidak ada perundungan (bullying).",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 78,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Guru saya memperhatikan kebutuhan setiap siswa.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 79,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Saya bisa belajar dengan tenang tanpa takut diejek teman.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 80,
+                subject: "Survey Lingkungan Belajar",
+                story: "B. Hubungan Sosial dan Iklim Sekolah",
+                question: "Teman-teman saya saling menghargai perbedaan.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            // C. Dukungan Orang Tua
+            {
+                id: 81,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Orang tua saya menyemangati saya untuk belajar.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 82,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Saya belajar di rumah bersama orang tua atau keluarga.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 83,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Orang tua saya menyediakan waktu untuk membantu saya belajar.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 84,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Di rumah, saya memiliki tempat yang nyaman untuk belajar.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 85,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Orang tua saya memberi tahu pentingnya pendidikan.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 86,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Orang tua saya membatasi waktu saya bermain HP/gadget.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 87,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Orang tua saya mendukung saya mengikuti kegiatan sekolah.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 88,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Jika saya punya masalah di sekolah, saya bisa bercerita ke orang tua.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 89,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Orang tua saya menyediakan buku atau alat belajar di rumah.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 90,
+                subject: "Survey Lingkungan Belajar",
+                story: "C. Dukungan Orang Tua",
+                question: "Di rumah, saya sering membaca buku bersama keluarga.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            // D. Kegiatan Belajar Mandiri & Kedisiplinan
+            {
+                id: 91,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya mengerjakan PR tanpa disuruh.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 92,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya memiliki jadwal belajar yang teratur.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 93,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya membaca buku selain buku pelajaran.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 94,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya menyiapkan perlengkapan sekolah sebelum tidur.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 95,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya masuk sekolah tepat waktu.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 96,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya menyelesaikan tugas sekolah tepat waktu.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 97,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya fokus belajar saat guru menjelaskan.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 98,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya bertanya jika tidak mengerti pelajaran.",
+                options: ["Selalu", "Sering", "Kadang-kadang", "Tidak Pernah"],
+                correct: null
+            },
+            {
+                id: 99,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya menghindari mencontek saat ujian.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            },
+            {
+                id: 100,
+                subject: "Survey Lingkungan Belajar",
+                story: "D. Kegiatan Belajar Mandiri & Kedisiplinan",
+                question: "Saya belajar karena ingin tahu lebih banyak, bukan hanya karena ujian.",
+                options: ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"],
+                correct: null
+            }
+        ];
+
+        let currentQuestion = 0;
+        let userAnswers = [];
+        let timeLeft = 4800; // 1 jam 20 menit
+        let timerInterval;
+
+        // Initialize the quiz
+        function initQuiz() {
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('hidden');
+                document.getElementById('mainContent').classList.remove('hidden');
+                startTimer();
+                displayQuestion();
+            }, 2000);
+        }
+
+        // Start timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const hours = Math.floor(timeLeft / 3600);
+                const minutes = Math.floor((timeLeft % 3600) / 60);
+                const seconds = timeLeft % 60;
+                let timeString = '';
+                if (hours > 0) {
+                    timeString = `⏰ ${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                } else {
+                    timeString = `⏰ ${minutes}:${seconds.toString().padStart(2, '0')}`;
+                }
+                document.getElementById('timer').textContent = timeString;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        // Display current question
+        function displayQuestion() {
+            const question = questions[currentQuestion];
+            const container = document.getElementById('quizContainer');
+            
+            container.innerHTML = `
+                <div class="question-card bg-white rounded-xl shadow-lg p-8 fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full text-sm font-semibold">
+                            📖 ${question.subject}
+                        </span>
+                        <span class="text-gray-500 font-medium">Soal ${currentQuestion + 1} dari ${questions.length}</span>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                        <h3 class="font-semibold text-gray-700 mb-3">📚 Cerita:</h3>
+                        <p class="text-gray-700 leading-relaxed">${question.story}</p>
+                    </div>
+                    
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">❓ ${question.question}</h3>
+                    
+                    <div class="space-y-3">
+                        ${question.options.map((option, index) => `
+                            <button class="option-button w-full text-left p-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 focus:outline-none focus:border-blue-500" 
+                                    onclick="selectAnswer(${index})" data-option="${index}">
+                                <span class="font-semibold text-blue-600">${String.fromCharCode(97 + index)}.</span> ${option}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Restore previous answer if exists
+            if (userAnswers[currentQuestion] !== undefined) {
+                selectAnswer(userAnswers[currentQuestion], false);
+            }
+
+            updateProgress();
+            updateNavigation();
+        }
+
+        // Select answer
+        function selectAnswer(optionIndex, save = true) {
+            // Remove previous selection
+            document.querySelectorAll('.option-button').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+
+            // Add selection to clicked option
+            const selectedButton = document.querySelector(`[data-option="${optionIndex}"]`);
+            selectedButton.classList.add('selected');
+
+            if (save) {
+                userAnswers[currentQuestion] = optionIndex;
+            }
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+            document.getElementById('progressText').textContent = `${currentQuestion + 1}/${questions.length} Soal`;
+        }
+
+        // Update navigation buttons
+        function updateNavigation() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+
+            prevBtn.disabled = currentQuestion === 0;
+            
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+        }
+
+        // Navigation functions
+        document.getElementById('prevBtn').onclick = () => {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                displayQuestion();
+            }
+        };
+
+        document.getElementById('nextBtn').onclick = () => {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                displayQuestion();
+            }
+        };
+
+        document.getElementById('submitBtn').onclick = submitQuiz;
+
+        // Submit quiz
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            
+            let correctAnswers = 0;
+            const results = [];
+
+            questions.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = userAnswer === question.correct;
+                if (isCorrect) correctAnswers++;
+
+                results.push({
+                    question: question.question,
+                    userAnswer: userAnswer !== undefined ? question.options[userAnswer] : 'Tidak dijawab',
+                    correctAnswer: question.options[question.correct],
+                    isCorrect: isCorrect
+                });
+            });
+
+            showResults(correctAnswers, results);
+        }
+
+        // Show results
+        function showResults(correctAnswers, results) {
+            const percentage = Math.round((correctAnswers / questions.length) * 100);
+            document.getElementById('finalScore').textContent = `${correctAnswers}/${questions.length}`;
+            document.getElementById('scorePercentage').textContent = `${percentage}%`;
+            let message, emoji;
+            if (percentage >= 90) {
+                message = "Luar biasa! Anda sangat memahami materi!";
+                emoji = "🏆";
+            } else if (percentage >= 70) {
+                message = "Bagus! Anda cukup memahami materi!";
+                emoji = "🎉";
+            } else if (percentage >= 50) {
+                message = "Cukup baik, terus belajar ya!";
+                emoji = "👍";
+            } else {
+                message = "Perlu belajar lebih giat lagi!";
+                emoji = "📚";
+            }
+            document.getElementById('scoreMessage').textContent = message;
+            document.getElementById('resultEmoji').textContent = emoji;
+            // Hanya tampilkan skor dan motivasi, tidak ada detail jawaban
+            const detailedResults = document.getElementById('detailedResults');
+            detailedResults.innerHTML = '';
+            document.getElementById('resultsModal').classList.remove('hidden');
+        }
+
+        // Restart quiz
+        document.getElementById('restartBtn').onclick = () => {
+            currentQuestion = 0;
+            userAnswers = [];
+            timeLeft = 4800;
+            document.getElementById('resultsModal').classList.add('hidden');
+            document.getElementById('loadingScreen').classList.remove('hidden');
+            document.getElementById('mainContent').classList.add('hidden');
+            initQuiz();
+        };
+
+        // Tampilkan nama peserta di header
+        function showUserName() {
+            const user = JSON.parse(localStorage.getItem('anbkUser'));
+            if (user && user.nama) {
+                const header = document.querySelector('header .container .flex > div');
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'text-lg font-bold text-blue-700 mt-2';
+                nameDiv.textContent = `Peserta: ${user.nama}`;
+                header.appendChild(nameDiv);
+            }
+        }
+
+        // Sembunyikan mainContent dan loadingScreen sampai tombol mulai diklik
+        window.onload = function() {
+            document.getElementById('mainContent').classList.add('hidden');
+            document.getElementById('loadingScreen').classList.add('hidden');
+            document.getElementById('startOverlay').classList.remove('hidden');
+        };
+
+        // Event tombol mulai
+        const startBtn = document.getElementById('startBtn');
+        if (startBtn) {
+            startBtn.onclick = function() {
+                document.getElementById('startOverlay').classList.add('hidden');
+                document.getElementById('loadingScreen').classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('loadingScreen').classList.add('hidden');
+                    document.getElementById('mainContent').classList.remove('hidden');
+                    startTimer();
+                    displayQuestion();
+                }, 2000);
+            };
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98259e3615a9ff87',t:'MTc1ODQxNjM0Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
